@@ -11,9 +11,9 @@ export const PARTS_CATALOG = {
     explode: [0, 0.35, -0.45],
   },
   motor_gearbox: {
-    name: "Servo Motor & Gearbox",
-    role: "Drives the PCP rotor and auger shaft through a 4:1 reduction gearbox.",
-    check: "Verify LOTO (Lockout/Tagout) before inspection; check encoder cable & flange bolts.",
+    name: "Beckhoff Servo Motor & Gearbox",
+    role: "Drives the concrete mixer at 350–400 RPM through a planetary gearbox and jaw coupling.",
+    check: "Verify LOTO (Lockout/Tagout) before inspection; check encoder cable, flange bolts, and red lock clamp.",
     explode: [-0.55, -0.25, 0],
   },
   coupling: {
@@ -41,21 +41,21 @@ export const PARTS_CATALOG = {
     explode: [-0.28, 0.38, 0],
   },
   auger: {
-    name: "Internal Feed Auger & Hopper Lock Collar",
-    role: "Locks into the hopper inlet and meters concrete positively into the PCP suction.",
-    check: "Confirm lock-in collar engages fully; check flighting edges for aggregate wear.",
+    name: "Hopper Cardan Shaft & U-Hook Interlock",
+    role: "Transfers rotation through the hopper inlet via a U-shaped clevis hook that interlocks with the PCP rotor tang.",
+    check: "Confirm U-hook clevis and pin-hole tang seat cleanly without side-load or dried mortar buildup.",
     explode: [-0.35, 0.62, 0.22],
   },
   pcp_stator: {
     name: "Blue PCP Elastomer Stator Cartridge",
-    role: "Double-helix elastomer sleeve forming sealed progressive cavities with the rotor.",
+    role: "Double-helix elastomer sleeve (PCM style) forming sealed progressive cavities with the wavy rotor.",
     check: "Never run dry! Inspect inner rubber lobes for swelling, tearing, or heat glazing.",
     explode: [0.05, 0.42, 0],
   },
   pcp_rotor: {
-    name: "Helical PCP Rotor",
-    role: "Turns eccentrically inside the stator to pump viscous concrete at steady pressure.",
-    check: "Check chrome/hard-faced surface for scoring; measure crest diameter wear.",
+    name: "Wavy Helical PCP Rotor & Pin Tang",
+    role: "Single-lobe sinusoidal rotor that interlocks into the hopper U-hook and orbits eccentrically inside the blue stator.",
+    check: "Inspect the left-end pin-hole tang for slot wear and check chrome surface for scoring.",
     explode: [0.05, 0.68, 0.24],
   },
   manifold: {
@@ -93,9 +93,9 @@ export const MAINTENANCE_STEPS = [
   },
   {
     id: 3,
-    title: "3. Slide Out Auger Lock-In Assembly",
+    title: "3. Unhook Cardan Shaft from PCP Tang",
     partKey: "auger",
-    detail: "Unclamp stainless auger housing and extract the internal auger & lock collar.",
+    detail: "Unclamp stainless barrel and disengage the U-shaped hopper hook from the PCP rotor tang.",
   },
   {
     id: 4,

@@ -104,6 +104,7 @@ function applyPayload(payload) {
 // Parameter slider bindings
 const sliderDefs = [
   { id: "rpmSlider", param: "rpm", out: "rpmVal", fmt: (v) => `${v} RPM` },
+  { id: "mixerRpmSlider", param: "mixer_rpm", out: "mixerRpmVal", fmt: (v) => `${v} RPM` },
   { id: "gearSlider", param: "gear_ratio", out: "gearVal", fmt: (v) => `${Number(v).toFixed(1)} : 1` },
   { id: "viscSlider", param: "viscosity_pas", out: "viscVal", fmt: (v) => `${v} Pa·s` },
   { id: "nozzleSlider", param: "nozzle_restriction", out: "nozzleVal", fmt: (v) => `${Math.round(v * 100)}%` },
@@ -115,6 +116,7 @@ function syncSlidersFromParams(p) {
   for (const s of sliderDefs) {
     const el = document.getElementById(s.id);
     const out = document.getElementById(s.out);
+    if (!el || p[s.param] === undefined) continue;
     el.value = p[s.param];
     out.textContent = s.fmt(p[s.param]);
   }
@@ -168,6 +170,7 @@ document.getElementById("startMysteryBtn").addEventListener("click", () => {
   sim.applyScenario(mysteryFaultId);
   syncSlidersFromParams({
     rpm: 120,
+    mixer_rpm: 375,
     gear_ratio: 4.0,
     viscosity_pas: 35,
     nozzle_restriction: 0.25,

@@ -80,6 +80,7 @@ export class LocalPCPSim {
   reset() {
     this.params = {
       rpm: 120,
+      mixer_rpm: 375,
       gear_ratio: 4.0,
       viscosity_pas: 35,
       nozzle_restriction: 0.25,
@@ -146,12 +147,13 @@ export class LocalPCPSim {
     const motorOmega = (p.rpm * 2 * Math.PI) / 60;
     const pcpRpm = p.rpm / Math.max(0.5, p.gear_ratio);
     const pcpOmega = (pcpRpm * 2 * Math.PI) / 60;
+    const mixerOmega = ((p.mixer_rpm ?? 375) * 2 * Math.PI) / 60;
 
     const jamFactor = p.fault === "auger_jam" ? 0.25 : 1.0;
     s.motor_angle = (s.motor_angle + motorOmega * jamFactor * dt) % (2 * Math.PI);
     s.pcp_angle = (s.pcp_angle + pcpOmega * jamFactor * dt) % (2 * Math.PI);
     s.auger_angle = (s.auger_angle + pcpOmega * 1.15 * jamFactor * dt) % (2 * Math.PI);
-    s.mixer_angle = (s.mixer_angle + pcpOmega * 1.6 * dt) % (2 * Math.PI);
+    s.mixer_angle = (s.mixer_angle + mixerOmega * dt) % (2 * Math.PI);
 
     const idealFlow = pcpRpm * this.CAVITY_DISP_L_PER_REV * jamFactor;
     const feedFactor = effectiveHopper < 0.15 ? Math.min(1.0, effectiveHopper / 0.15) : 1.0;
@@ -179,7 +181,7 @@ export class LocalPCPSim {
 
     const sealFriction = p.rpm > 0.5 ? 2.4 : 0;
     const dryFriction = p.rpm > 0.5 ? 9.5 * (1 - feedFactor) : 0;
-    const viscousDrag = 0.08 * viscosityFactor * pcpRpm;
+    const viscousDrag = 0.08 * viscosityFactor * pcpRpm + 0.008 * viscosityFactor * (p.mixer_rpm ?? 375);
     const hydraulicTorque = (1.35 * s.pressure_bar) / Math.max(1.0, p.gear_ratio / 4.0);
     const jamTorque = p.fault === "auger_jam" && p.rpm > 1 ? 34 + 6 * Math.sin(s.t * 18) : 0;
     const chatter = p.fault === "air_pocket" ? 3.5 * (1 - airFactor) : 0;

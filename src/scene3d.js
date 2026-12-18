@@ -172,15 +172,17 @@ export class EAxisViewport {
       concrete: new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9, metalness: 0.0 }),
     };
 
-    // 1. Protective White Frame
+    // 1. Protective White Frame + Back Linear Guide Rail
     const frameGroup = new THREE.Group();
     const backWall = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.72, 0.04), this.mats.frame);
     backWall.position.set(0.08, -0.02, -0.24);
+    const guideRail = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.08, 0.03), this.mats.steel);
+    guideRail.position.set(0.02, 0.16, -0.21);
     const topHood = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.05, 0.48), this.mats.frame);
     topHood.position.set(0.08, 0.35, -0.02);
     const baseTray = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.04, 0.56), this.mats.frame);
     baseTray.position.set(0.08, -0.38, 0.02);
-    frameGroup.add(backWall, topHood, baseTray);
+    frameGroup.add(backWall, guideRail, topHood, baseTray);
     this._registerPart("frame", frameGroup);
 
     // 2. Servo Motor & Gearbox (Lower Left)
@@ -212,7 +214,7 @@ export class EAxisViewport {
     couplingGroup.add(this.couplingSpin);
     this._registerPart("coupling", couplingGroup);
 
-    // 4. Bearing & Seal Support Block
+    // 4. Bearing & Seal Support Block + Red Quick-Lock Handle
     const bearingGroup = new THREE.Group();
     bearingGroup.position.set(0.05, -0.18, 0);
     const sealCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.22, 24), this.mats.steel);
@@ -221,9 +223,13 @@ export class EAxisViewport {
     ped1.position.set(-0.07, -0.09, 0);
     const ped2 = ped1.clone();
     ped2.position.x = 0.07;
+    const lockSlider = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.05), this.mats.steel);
+    lockSlider.position.set(0, -0.05, 0.11);
+    const redHandle = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 12), this.mats.redCollar);
+    redHandle.position.set(0.11, -0.06, 0.12);
     this.driveShaft = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.036, 0.036), this.mats.augerMetal);
     this.driveShaft.position.x = 0.08;
-    bearingGroup.add(sealCyl, ped1, ped2, this.driveShaft);
+    bearingGroup.add(sealCyl, ped1, ped2, lockSlider, redHandle, this.driveShaft);
     this._registerPart("bearing_block", bearingGroup);
 
     // 5. Hopper Inlet Elbow & Flexible Hose (Upper Left)
@@ -261,20 +267,24 @@ export class EAxisViewport {
     augerHousingGroup.add(augerBarrel, clampL, clampR);
     this._registerPart("auger_housing", augerHousingGroup);
 
-    // 7. Internal Auger + Hopper Lock Collar
+    // 7. Internal Cardan Shaft + U-Hook Interlocking with Hopper/PCP
     const augerGroup = new THREE.Group();
     augerGroup.position.set(-0.44, 0.15, 0);
-    this.augerSpin = createHelixMesh({
-      length: 0.42,
-      coreRadius: 0.024,
-      flightRadius: 0.088,
-      turns: 4.5,
-      material: this.mats.augerMetal,
-    });
-    const lockCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.04, 20), this.mats.steel);
-    lockCollar.rotation.z = Math.PI / 2;
-    lockCollar.position.x = -0.19;
-    this.augerSpin.add(lockCollar);
+    this.augerSpin = new THREE.Group();
+    const cardanRod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.36, 18), this.mats.augerMetal);
+    cardanRod.rotation.z = Math.PI / 2;
+    cardanRod.position.x = -0.02;
+    const uJointHub = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 18), this.mats.steel);
+    uJointHub.rotation.z = Math.PI / 2;
+    uJointHub.position.x = -0.19;
+    // U-shaped clevis hook on the right end (matches photo)
+    const hookBack = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.11, 0.045), this.mats.augerMetal);
+    hookBack.position.x = 0.16;
+    const hookArmTop = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.028, 0.045), this.mats.augerMetal);
+    hookArmTop.position.set(0.20, 0.041, 0);
+    const hookArmBot = hookArmTop.clone();
+    hookArmBot.position.set(0.20, -0.041, 0);
+    this.augerSpin.add(cardanRod, uJointHub, hookBack, hookArmTop, hookArmBot);
     augerGroup.add(this.augerSpin);
     this._registerPart("auger", augerGroup);
 
@@ -294,17 +304,27 @@ export class EAxisViewport {
     statorGroup.add(blueCyl, statorClampR, tieRod);
     this._registerPart("pcp_stator", statorGroup);
 
-    // 9. Helical PCP Rotor (Eccentric Planetary Motion inside Stator)
+    // 9. Wavy Helical PCP Rotor + Pin Tang (Interlocks with U-Hook)
     const pcpRotorGroup = new THREE.Group();
     pcpRotorGroup.position.set(0.02, 0.15, 0);
     this.pcpRotorOrbit = new THREE.Group();
-    this.pcpRotorMesh = createHelixMesh({
-      length: 0.44,
-      coreRadius: 0.02,
-      flightRadius: 0.052,
-      turns: 3.0,
-      material: this.mats.pcpRotorMetal,
-    });
+    const wavyPts = [];
+    for (let i = 0; i <= 80; i++) {
+      const u = i / 80;
+      const x = (u - 0.5) * 0.42;
+      const theta = u * 4.5 * Math.PI * 2;
+      wavyPts.push(new THREE.Vector3(x, Math.cos(theta) * 0.032, Math.sin(theta) * 0.032));
+    }
+    const wavyGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wavyPts), 80, 0.024, 14, false);
+    this.pcpRotorMesh = new THREE.Group();
+    this.pcpRotorMesh.add(new THREE.Mesh(wavyGeo, this.mats.pcpRotorMetal));
+    const tangFlange = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.028, 0.04, 18), this.mats.augerMetal);
+    tangFlange.rotation.z = Math.PI / 2;
+    tangFlange.position.x = -0.22;
+    const tangPinStub = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.055, 16), this.mats.augerMetal);
+    tangPinStub.rotation.z = Math.PI / 2;
+    tangPinStub.position.x = -0.25;
+    this.pcpRotorMesh.add(tangFlange, tangPinStub);
     this.pcpRotorOrbit.add(this.pcpRotorMesh);
     pcpRotorGroup.add(this.pcpRotorOrbit);
     this._registerPart("pcp_rotor", pcpRotorGroup);
